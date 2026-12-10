@@ -44,7 +44,7 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("readingPositionPicker")
                 } header: {
-                    Text("Reading position")
+                    Text("Reading line position")
                 } footer: {
                     Text("Near Camera keeps the active line just below the camera and controls for better eye contact. Center keeps it in the middle of the screen.")
                 }
