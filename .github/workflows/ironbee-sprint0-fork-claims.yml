@@ -28,6 +28,7 @@ jobs:
           verification_mode: platform
           verification_type: web
           ironbee_api_key: ${{ secrets.IRONBEE_API_KEY }}
+          ironbee_api_url: https://api.service.ironbee.dev
           ironbee_collector_url: https://collector.service.ironbee.dev
           ironbee_job_timeout_minutes: ${{ matrix.minutes }}
           app_start_command: node .ironbee-trial/app.mjs
