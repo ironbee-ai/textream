@@ -1,0 +1,37 @@
+name: IronBee fork claim test
+
+# A test of IronBee's fork claim on its dev stage: one claim that names no timeout, one that asks for 60 minutes.
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  claim:
+    if: github.event.pull_request.head.repo.full_name != github.repository
+    name: claim (${{ matrix.label }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: no timeout, minutes: '' }
+          - { label: 60 minutes, minutes: '60' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: ironbee-ai/ironbee-action@v1
+        with:
+          verification_mode: platform
+          verification_type: web
+          ironbee_api_key: ${{ secrets.IRONBEE_API_KEY }}
+          ironbee_collector_url: https://collector.service.ironbee.dev
+          ironbee_job_timeout_minutes: ${{ matrix.minutes }}
+          app_start_command: node .ironbee-trial/app.mjs
+          app_port: '3000'
+          verification_prompt: >-
+            Open the page. Check that its heading reads "Probe counter" and that one click on the
+            Increment button makes the count 1. The verification passes when both hold.
