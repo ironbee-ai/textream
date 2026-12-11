@@ -1,0 +1,29 @@
+name: IronBee Android trial
+
+# A live test of IronBee's Android verification for a pull request from a fork: the run claims, with no secret.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: The Gradle wrapper
+        run: |
+          mkdir -p "$RUNNER_TEMP/wrapper" && (cd "$RUNNER_TEMP/wrapper" && touch settings.gradle && gradle wrapper --gradle-version 8.11.1 --quiet)
+          cp -R "$RUNNER_TEMP/wrapper/gradlew" "$RUNNER_TEMP/wrapper/gradle" ironbee-trial-android/
+      - uses: ironbee-ai/ironbee-action@feat/mobile-verification
+        with:
+          verification_type: android
+          app_build_command: cd ironbee-trial-android && JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon --quiet assembleDebug
+          app_path: ironbee-trial-android/app/build/outputs/apk/debug/app-debug.apk
+          app_id: ai.ironbee.trialapp
+          verification_prompt: Type "trial@example.com" into Email and "longenough" into Password, tap "Sign in" and confirm the status says "Signed in as trial@example.com".
+          ironbee_api_url: https://api.service.ironbee.dev
+          ironbee_cli_version: next
