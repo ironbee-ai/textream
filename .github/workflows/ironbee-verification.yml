@@ -31,6 +31,13 @@ jobs:
             -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build
           app_path: build/dd/Build/Products/Debug-iphonesimulator/TextreamiOS.app
           app_id: dev.fka.textream
+          device_name: iPhone Duo
+          verification_prompt: >-
+            This is a folding device. Check the change with the device open. Then fold the device
+            shut with the posture tool and check the change again on the screen that is lit. Then
+            open it flat again. Also set the column side to Near Camera with a column narrower than
+            Full, turn the device to landscape, and say where the column is. Take a screenshot
+            after each step.
           ironbee_api_key: ${{ secrets.IRONBEE_API_KEY_PROD }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
