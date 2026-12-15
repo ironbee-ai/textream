@@ -16,7 +16,8 @@ jobs:
   verify:
     # The app builds against the iOS 27.1 SDK, which only this image's Xcode has.
     runs-on: xcode-27
-    timeout-minutes: 90
+    # The floor the action prints at the top of its log, plus the time the build takes.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: The newest Xcode on the runner
