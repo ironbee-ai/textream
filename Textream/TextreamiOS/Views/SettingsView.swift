@@ -201,7 +201,7 @@ struct SettingsView: View {
                     .multilineTextAlignment(.center)
                 }
             }
-            .navigationTitle("Prompter Settings")
+            .navigationTitle("Teleprompter Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
