@@ -25,7 +25,7 @@ jobs:
       - name: Measure who uses the processor, in the background
         run: |
           mkdir -p "$RUNNER_TEMP/cpu"
-          nohup python3 .github/scripts/measure-cpu.py sample "$RUNNER_TEMP/cpu" > "$RUNNER_TEMP/cpu/sampler.log" 2>&1 &
+          sudo -n nohup python3 .github/scripts/measure-cpu.py sample "$RUNNER_TEMP/cpu" > "$RUNNER_TEMP/cpu/sampler.log" 2>&1 &
       - uses: ironbee-ai/ironbee-action@v1
         with:
           verification_type: ios
