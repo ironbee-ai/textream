@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: The newest Xcode on the runner
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
-      - uses: ironbee-ai/ironbee-action@v1
+      - uses: ironbee-ai/ironbee-action@feat/quiet-simulator
         with:
           verification_type: ios
           app_build_command: >-
@@ -36,7 +36,7 @@ jobs:
             This is a folding device. Check the change with the device open. Then fold the device
             shut with the posture tool and confirm the Settings title on the screen that is lit.
             Then open it flat again and confirm the title there. Take a screenshot after each step.
-          ironbee_cli_version: 0.60.1-next.27
+          ironbee_cli_version: 0.60.1-next.28
           ironbee_api_key: ${{ secrets.IRONBEE_API_KEY }}
           ironbee_api_url: https://api.service.ironbee.dev
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
