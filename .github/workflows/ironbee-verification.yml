@@ -16,12 +16,64 @@ jobs:
   verify:
     # The app builds against the iOS 27.1 SDK, which only this image's Xcode has.
     runs-on: xcode-27
+    # Temporary, for this test pull request: the same verification three ways, to see what holds the recording.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arm: asis
+            tune: ''
+          - arm: tuned
+            tune: cache,thread,notile,encoder
+          - arm: calm
+            tune: cache,thread,notile,encoder
+    name: verify (${{ matrix.arm }})
+    env:
+      # The recorder writes where each tick's time went, beside the bridge's logs.
+      IRONBEE_SIM_RECORDER_TRACE: /Users/runner/.ironbee/device-bridge/logs
+      IRONBEE_SIM_RECORDER_TUNE: ${{ matrix.tune }}
     # The floor the action prints at the top of its log, plus the time the build takes.
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - name: The newest Xcode on the runner
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      # Temporary, for this test pull request: what the machine does while it records.
+      - name: Watch the machine
+        env:
+          ARM: ${{ matrix.arm }}
+        run: |
+          logs="$HOME/.ironbee/device-bridge/logs"
+          mkdir -p "$logs"
+          cat > "$RUNNER_TEMP/watch.sh" <<'WATCH'
+          #!/bin/bash
+          logs=$1; arm=$2
+          # The busiest processes, every few seconds.
+          ( while :; do
+              echo "== $(date -u +%T) load $(sysctl -n vm.loadavg)"
+              top -l 2 -s 2 -n 16 -o cpu -stats pid,command,cpu,th,state 2>/dev/null | awk '/^PID/ { seen++ } seen == 2'
+              sleep 4
+            done ) > "$logs/machine.log" 2>&1 &
+          # The calm arm: once the simulator has booted, more of its services are stopped, and its motion and transparency reduced.
+          if [ "$arm" = calm ]; then
+            ( while :; do
+                udid=$(xcrun simctl list devices booted 2>/dev/null | grep -oE '[0-9A-F-]{36}' | head -1)
+                [ -n "$udid" ] && break
+                sleep 5
+              done
+              xcrun simctl bootstatus "$udid" > /dev/null 2>&1
+              deny='spotlight|searchd|suggestd|proactive|siri|assistant|parsec|photoanalysisd|mediaanalysisd|healthd|newsd|weather|stocks|biome|duetexpertd|coreduetd|knowledge|triald|mobileassetd|softwareupdate|appstored|itunesstored|itunescloudd|cloudd|\.bird|icloud|findmy|fmfd|fmflocatord|searchparty|apsd|ckdiscretionaryd|analyticsd|aggregated|dasd|nanoregistry|pairedsync|passd|familycircled|remindd|calaccessd|dataaccessd|maild|donation|intelligenceplatform|modelcatalog|generativeexperiences|mlruntimed|privatecloudcompute|translationd|tipsd|gamed|adprivacyd|promotedcontentd|rtcreportingd|osanalytics|awdd|symptomsd|wifianalyticsd|backupd|syncdefaultsd|accountsd\.|homed|financed|sportsd|journald|mapspushd|navd|Maps\.|podcasts|tvapp|musicd|bookdatastored|voicememod|screentimed|usagetrackingd|contextstored|feedbackd|diagnosticextensionsd|diagnosticd|mobiletimerd'
+              xcrun simctl spawn "$udid" launchctl list | awk 'NR > 1 { print $3 }' | grep -Ei "$deny" | sort -u > "$logs/calm-services.txt"
+              xargs -P 4 -I{} xcrun simctl spawn "$udid" launchctl remove {} < "$logs/calm-services.txt" > /dev/null 2>&1
+              xcrun simctl spawn "$udid" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+              xcrun simctl spawn "$udid" defaults write com.apple.Accessibility EnhancedBackgroundContrastEnabled -bool true
+              echo "$(date -u +%T) calmed $udid: $(wc -l < "$logs/calm-services.txt" | tr -d ' ') services stopped, motion and transparency reduced" >> "$logs/watch.log"
+            ) &
+          fi
+          wait
+          WATCH
+          chmod +x "$RUNNER_TEMP/watch.sh"
+          nohup "$RUNNER_TEMP/watch.sh" "$logs" "$ARM" > /dev/null 2>&1 &
       - uses: ironbee-ai/ironbee-action@feat/quiet-simulator
         with:
           verification_type: ios
@@ -36,7 +88,7 @@ jobs:
             This is a folding device. Check the change with the device open. Then fold the device
             shut with the posture tool and confirm the Settings title on the screen that is lit.
             Then open it flat again and confirm the title there. Take a screenshot after each step.
-          ironbee_cli_version: 0.60.1-next.28
+          ironbee_cli_version: 0.60.1-next.29
           ironbee_api_key: ${{ secrets.IRONBEE_API_KEY }}
           ironbee_api_url: https://api.service.ironbee.dev
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -46,7 +98,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: device-bridge-logs
+          name: device-bridge-logs-${{ matrix.arm }}
           retention-days: 7
           if-no-files-found: warn
           path: ~/.ironbee/device-bridge/logs
